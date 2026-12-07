@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
         addBtn(root, "3. Inyectar tono 20 s", () -> call(() -> svc.start(20)));
         addBtn(root, "4. Autotest (graba y analiza)", this::autotest);
         addBtn(root, "5. Diagnostico (logcat)", () -> call(() -> svc.diagnose()));
+        addBtn(root, "6. Probar pm grant", () -> call(() -> svc.grant()));
         addBtn(root, "Detener", () -> call(() -> svc.stop()));
         out = new TextView(this);
         out.setTextIsSelectable(true);

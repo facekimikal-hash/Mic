@@ -154,6 +154,24 @@ public class MicService extends IMicService.Stub {
         return "Detenido";
     }
 
+    @Override
+    public String grant() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            Process p = new ProcessBuilder("pm", "grant", "com.micinject.app",
+                    "android.permission.MODIFY_AUDIO_ROUTING").redirectErrorStream(true).start();
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
+            String l;
+            while ((l = br.readLine()) != null) sb.append(l).append("\n");
+            int code = p.waitFor();
+            sb.append("pm grant salio con codigo ").append(code);
+            if (code == 0 && sb.indexOf("Exception") < 0) sb.append(" (sin error: ahora pulsa 4 Autotest)");
+        } catch (Throwable e) {
+            sb.append("ERROR grant: ").append(e);
+        }
+        return sb.toString();
+    }
+
     private void cleanup() {
         running = false;
         try { if (track != null) { track.stop(); track.release(); } } catch (Throwable ignored) {}
