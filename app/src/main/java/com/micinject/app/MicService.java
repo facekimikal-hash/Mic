@@ -120,6 +120,35 @@ public class MicService extends IMicService.Stub {
     }
 
     @Override
+    public synchronized String diagnose() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            Context c = getCtx();
+            sb.append("uid=").append(android.os.Process.myUid()).append("\n");
+            // Check MODIFY_AUDIO_ROUTING at the shell uid
+            int perm = c.checkPermission("android.permission.MODIFY_AUDIO_ROUTING", android.os.Process.myPid(), android.os.Process.myUid());
+            sb.append("MODIFY_AUDIO_ROUTING=").append(perm == android.content.pm.PackageManager.PERMISSION_GRANTED ? "GRANTED" : "DENIED").append("\n");
+            // Clear logcat, retry register, then grab the relevant lines
+            Runtime.getRuntime().exec(new String[]{"logcat", "-c"}).waitFor();
+            String r = start(1);
+            sb.append(r).append("\n--- logcat ---\n");
+            Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "200"});
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
+            String line;
+            while ((line = br.readLine()) != null) {
+                String low = line.toLowerCase();
+                if (low.contains("audiopolicy") || low.contains("audioservice") || low.contains("audio_policy")
+                        || low.contains("permission") || low.contains("micinject")) {
+                    sb.append(line).append("\n");
+                }
+            }
+        } catch (Throwable e) {
+            sb.append("ERROR diagnose: ").append(e);
+        }
+        return sb.toString();
+    }
+
+    @Override
     public synchronized String stop() {
         cleanup();
         return "Detenido";
@@ -137,4 +166,4 @@ public class MicService extends IMicService.Stub {
         policy = null;
         if (ht != null) { ht.quitSafely(); ht = null; }
     }
-    }
+}
